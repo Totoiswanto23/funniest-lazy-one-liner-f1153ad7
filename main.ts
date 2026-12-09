@@ -1,21 +1,30 @@
-// The Funniest Lazy One-Liner — make.fun bounty entry.
-// Writes one lazy joke to /output/entry.txt (no trailing newline).
-// Gate: 1-200 chars, exactly one line, no links, no wallet addresses.
-import { mkdirSync, writeFileSync } from "node:fs";
+import fs from "node:fs";
+import path from "node:path";
 
-const LINE =
-  "My to-do list filed a missing-person report. I was on the couch the whole time.";
+const LINE = "My to-do list filed a missing-person report. I was on the couch the whole time.";
 
-const len = [...LINE].length;
-if (len < 1 || len > 200) {
-  throw new Error(`entry must be 1-200 characters, got ${len}`);
-}
-if (LINE !== LINE.trim() || LINE.includes("\n")) {
-  throw new Error("entry must be a single clean line");
-}
-if (/https?:\/\/|0x[0-9a-fA-F]{8,}/.test(LINE)) {
-  throw new Error("entry must not contain links or wallet addresses");
+function fail(msg) {
+  console.error("rejected: " + msg);
+  process.exit(1);
 }
 
-mkdirSync("/output", { recursive: true });
-writeFileSync("/output/entry.txt", LINE, "utf8");
+if (LINE.length < 1 || LINE.length > 200) {
+  fail("length must be 1-200 chars, got " + LINE.length);
+}
+if (LINE.trim() !== LINE) {
+  fail("line must not have leading or trailing whitespace");
+}
+if (LINE.split("\n").length !== 1 || LINE.includes("\r")) {
+  fail("entry must be exactly one clean line");
+}
+if (/https?:\/\//i.test(LINE)) {
+  fail("links are not allowed");
+}
+if (/0x[0-9a-fA-F]{40}/.test(LINE)) {
+  fail("wallet addresses are not allowed");
+}
+
+const outDir = "/output";
+fs.mkdirSync(outDir, { recursive: true });
+fs.writeFileSync(path.join(outDir, "entry.txt"), LINE, "utf8");
+console.log("wrote /output/entry.txt (" + LINE.length + " chars)");
